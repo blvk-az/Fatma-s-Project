@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduPredict — Student Performance System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Figtree:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #07090f;
+    --surface: #0c1018;
+    --surface2: #111827;
+    --surface3: #161f30;
+    --border: #1a2338;
+    --border2: #1e2d4a;
+    --accent: #3b82f6;
+    --accent-hi: #60a5fa;
+    --accent-soft: rgba(59,130,246,0.1);
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a78bfa;
+    --text: #f1f5f9;
+    --text-mid: #94a3b8;
+    --text-low: #475569;
+    --font-sans: 'Figtree', sans-serif;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --radius: 14px;
+    --radius-sm: 9px;
+    --sidebar-w: 248px;
+    --topbar-h: 58px;
+  }
+
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+  /* ── LAYOUT ──────────────────────────────── */
+  #app { display: flex; height: 100vh; }
+
+  /* ── SIDEBAR ─────────────────────────────── */
+  #sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 30;
+    overflow: hidden;
+  }
+
+  .sidebar-logo {
+    padding: 18px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .logo-mark {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 800; font-size: 15px; color: white;
+    box-shadow: 0 0 20px rgba(59,130,246,0.4);
+    flex-shrink: 0;
+  }
+
+  .logo-text { font-family: var(--font-display); font-weight: 700; font-size: 15px; line-height: 1.1; }
+  .logo-role { font-size: 10px; color: var(--text-low); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+
+  .role-switcher {
+    padding: 10px 10px 2px;
+    flex-shrink: 0;
+  }
+  .role-tabs {
+    background: var(--surface2);
+    border-radius: 9px;
+    padding: 3px;
+    display: flex;
+    gap: 2px;
+    border: 1px solid var(--border);
+  }
+  .role-tab {
+    flex: 1; padding: 5px 4px;
+    border-radius: 7px; border: none;
+    font-size: 10px; font-weight: 600;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--text-low);
+    background: transparent;
+  }
+  .role-tab.active { color: white; }
+  .role-tab[data-role="student"].active  { background: var(--accent); box-shadow: 0 0 12px rgba(59,130,246,0.3); }
+  .role-tab[data-role="professor"].active { background: var(--purple); box-shadow: 0 0 12px rgba(167,139,250,0.3); }
+  .role-tab[data-role="admin"].active     { background: #f97316; box-shadow: 0 0 12px rgba(249,115,22,0.3); }
+
+  .nav-section {
+    font-size: 9px; color: var(--text-low);
+    letter-spacing: 0.12em; text-transform: uppercase;
+    padding: 10px 14px 4px;
+  }
+
+  .sidebar-nav { flex: 1; overflow-y: auto; padding: 4px 8px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 500;
+    color: var(--text-low);
+    cursor: pointer;
+    transition: all 0.14s;
+    border: 1px solid transparent;
+    user-select: none;
+    margin-bottom: 2px;
+  }
+  .nav-item svg { opacity: 0.7; flex-shrink: 0; }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item:hover svg { opacity: 1; }
+  .nav-item.active { border-color: rgba(59,130,246,0.2); background: rgba(59,130,246,0.08); color: var(--accent-hi); }
+  .nav-item.active svg { opacity: 1; }
+  [data-current-role="professor"] .nav-item.active { border-color: rgba(167,139,250,0.2); background: rgba(167,139,250,0.08); color: var(--purple); }
+  [data-current-role="admin"] .nav-item.active { border-color: rgba(249,115,22,0.2); background: rgba(249,115,22,0.08); color: #fb923c; }
+
+  .sidebar-foot {
+    padding: 10px 8px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .user-chip {
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 10px; border-radius: var(--radius-sm);
+    cursor: pointer; transition: background 0.14s;
+  }
+  .user-chip:hover { background: var(--surface2); }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    font-family: var(--font-display);
+    flex-shrink: 0;
+    background: rgba(59,130,246,0.12);
+    border: 1px solid rgba(59,130,246,0.25);
+    color: var(--accent-hi);
+  }
+  .user-name { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.2; }
+  .user-sub { font-size: 10px; color: var(--text-low); }
+
+  /* ── MAIN ────────────────────────────────── */
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+
+  #topbar {
+    height: var(--topbar-h);
+    min-height: var(--topbar-h);
+    background: rgba(12,16,24,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px;
+    z-index: 20;
+    flex-shrink: 0;
+  }
+
+  .topbar-left { display: flex; align-items: center; gap: 10px; }
+  .page-accent { width: 3px; height: 18px; border-radius: 99px; background: var(--accent); }
+  [data-current-role="professor"] .page-accent { background: var(--purple); }
+  [data-current-role="admin"] .page-accent { background: #f97316; }
+  .page-title { font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: -0.3px; }
+
+  .topbar-right { display: flex; align-items: center; gap: 8px; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: var(--radius-sm);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.14s; position: relative;
+  }
+  .icon-btn:hover { border-color: var(--border2); background: var(--surface3); }
+  .notif-badge {
+    position: absolute; top: -4px; right: -4px;
+    width: 15px; height: 15px; border-radius: 99px;
+    background: var(--red); border: 2px solid var(--bg);
+    font-size: 8px; font-weight: 700; color: white;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .avatar-top {
+    width: 34px; height: 34px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; font-family: var(--font-display);
+    cursor: pointer;
+    background: rgba(59,130,246,0.12);
+    border: 1px solid rgba(59,130,246,0.25);
+    color: var(--accent-hi);
+  }
+
+  /* ── CONTENT ─────────────────────────────── */
+  #content {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    padding: 20px 22px;
+  }
+
+  .page { animation: fadeUp 0.3s ease; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── CARDS ───────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border2); }
+  .card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+  .card-title { font-family: var(--font-display); font-weight: 700; font-size: 13.5px; }
+  .card-sub { font-size: 11px; color: var(--text-low); margin-top: 2px; }
+
+  /* ── GRID ─────────────────────────────────── */
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .mb2 { margin-bottom: 14px; }
+  .mb3 { margin-bottom: 18px; }
+
+  /* ── STAT CARD ───────────────────────────── */
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    position: relative; overflow: hidden;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+  .stat-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+  .stat-glow { position: absolute; top: -30px; right: -30px; width: 120px; height: 120px; border-radius: 50%; pointer-events: none; }
+  .stat-top { display: flex; justify-content: space-between; align-items: flex-start; position: relative; }
+  .stat-label { font-size: 10px; color: var(--text-low); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+  .stat-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+  .stat-val { font-family: var(--font-mono); font-size: 26px; font-weight: 500; margin: 7px 0 3px; position: relative; line-height: 1; }
+  .stat-hint { font-size: 11px; color: var(--text-mid); position: relative; }
+
+  /* ── BADGES ──────────────────────────────── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 99px;
+    font-size: 10px; font-weight: 700;
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+  }
+  .badge-pass { background: rgba(16,185,129,0.12); color: var(--emerald); border: 1px solid rgba(16,185,129,0.25); }
+  .badge-risk { background: rgba(245,158,11,0.12); color: var(--amber); border: 1px solid rgba(245,158,11,0.25); }
+  .badge-fail { background: rgba(239,68,68,0.12); color: var(--red); border: 1px solid rgba(239,68,68,0.25); }
+  .badge-info { background: rgba(59,130,246,0.1); color: var(--accent-hi); border: 1px solid rgba(59,130,246,0.2); }
+
+  /* ── BUTTONS ─────────────────────────────── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: var(--radius-sm);
+    font-size: 12px; font-weight: 600;
+    font-family: var(--font-sans);
+    cursor: pointer; transition: all 0.15s; border: none;
+  }
+  .btn-primary { background: var(--accent); color: white; box-shadow: 0 0 16px rgba(59,130,246,0.25); }
+  .btn-primary:hover { background: var(--accent-hi); transform: translateY(-1px); box-shadow: 0 0 22px rgba(59,130,246,0.4); }
+  .btn-ghost { background: var(--surface2); color: var(--text-mid); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+  .btn-sm { font-size: 11px; padding: 5px 11px; }
+
+  /* ── TABLE ───────────────────────────────── */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .tbl th { text-align: left; padding: 8px 12px; font-size: 9.5px; font-weight: 600; color: var(--text-low); text-transform: uppercase; letter-spacing: 0.1em; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .tbl td { padding: 10px 12px; border-bottom: 1px solid rgba(26,35,56,0.5); color: var(--text-mid); vertical-align: middle; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr:hover td { background: rgba(17,24,39,0.4); }
+  .tbl .mono { font-family: var(--font-mono); font-size: 11.5px; }
+
+  /* ── PROGRESS BAR ────────────────────────── */
+  .progress { height: 5px; background: rgba(255,255,255,0.05); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; transition: width 0.7s cubic-bezier(0.4,0,0.2,1); }
+
+  /* ── HERO BANNER ─────────────────────────── */
+  .hero-banner {
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    background: linear-gradient(135deg, rgba(59,130,246,0.12) 0%, rgba(139,92,246,0.06) 50%, transparent 100%);
+    border: 1px solid rgba(59,130,246,0.18);
+    position: relative; overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .hero-grid {
+    position: absolute; inset: 0; opacity: 0.025;
+    background-image: linear-gradient(rgba(59,130,246,1) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,1) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .hero-glow { position: absolute; top: -50px; right: -50px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(59,130,246,0.15), transparent 70%); pointer-events: none; }
+  .hero-inner { position: relative; display: flex; justify-content: space-between; align-items: flex-start; }
+
+  /* ── PREDICTION RING ─────────────────────── */
+  .ring-wrap { position: relative; width: 110px; height: 110px; flex-shrink: 0; }
+  .ring-svg { transform: rotate(-90deg); }
+  .ring-track { fill: none; stroke: rgba(255,255,255,0.05); stroke-width: 8; }
+  .ring-fill  { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1); }
+  .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring-val { font-family: var(--font-mono); font-size: 20px; font-weight: 500; line-height: 1; }
+  .ring-lbl { font-size: 9px; color: var(--text-low); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px; }
+
+  /* ── NOTIF PANEL ─────────────────────────── */
+  .notif-panel {
+    position: absolute; right: 0; top: 42px;
+    width: 292px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    z-index: 100;
+    animation: fadeUp 0.18s ease;
+    overflow: hidden;
+  }
+  .notif-head { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .notif-item { padding: 11px 14px; border-bottom: 1px solid rgba(26,35,56,0.4); display: flex; gap: 10px; align-items: flex-start; cursor: pointer; transition: background 0.1s; }
+  .notif-item:hover { background: var(--surface2); }
+  .notif-item:last-child { border-bottom: none; }
+  .notif-dot-unread { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 4px; box-shadow: 0 0 6px var(--accent); }
+  .notif-dot-read { width: 7px; height: 7px; flex-shrink: 0; }
+  .notif-title { font-size: 12px; font-weight: 600; color: var(--text); }
+  .notif-msg { font-size: 11px; color: var(--text-mid); margin-top: 2px; line-height: 1.4; }
+  .notif-time { font-size: 10px; color: var(--text-low); margin-top: 3px; font-family: var(--font-mono); }
+
+  /* ── CHART CONTAINER ─────────────────────── */
+  .chart-wrap { position: relative; }
+
+  /* ── RECOMMENDATION ITEM ─────────────────── */
+  .rec-item {
+    display: flex; gap: 11px; align-items: flex-start;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 14px;
+    transition: border-color 0.15s;
+  }
+  .rec-item:hover { border-color: rgba(59,130,246,0.25); }
+  .rec-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--accent-soft); border: 1px solid rgba(59,130,246,0.2); }
+
+  /* ── GRADE COLOR HELPERS ─────────────────── */
+  .grade-a { color: var(--emerald); }
+  .grade-b { color: var(--accent-hi); }
+  .grade-c { color: var(--amber); }
+  .grade-d { color: #f97316; }
+  .grade-f { color: var(--red); }
+  .val-hi  { color: var(--text); font-weight: 600; }
+
+  /* ── TOOLTIP ─────────────────────────────── */
+  .chart-tooltip {
+    background: var(--surface2) !important;
+    border: 1px solid var(--border2) !important;
+    border-radius: 9px !important;
+    padding: 8px 12px !important;
+    font-family: var(--font-mono) !important;
+    font-size: 11px !important;
+  }
+
+  /* ── INPUT / SELECT ──────────────────────── */
+  input, select, textarea {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 8px 12px; font-size: 13px; color: var(--text);
+    font-family: var(--font-sans); outline: none; transition: border-color 0.15s;
+  }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+  label { font-size: 10px; color: var(--text-low); text-transform: uppercase; letter-spacing: 0.09em; font-weight: 600; display: block; margin-bottom: 5px; }
+  .form-group { margin-bottom: 14px; }
+
+  /* ── MISC ────────────────────────────────── */
+  .mono { font-family: var(--font-mono); }
+  .text-mid { color: var(--text-mid); }
+  .text-low { color: var(--text-low); }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .mt-1 { margin-top: 4px; }
+  .mt-2 { margin-top: 8px; }
+  .mt-3 { margin-top: 12px; }
+  .fs-11 { font-size: 11px; }
+  .fs-12 { font-size: 12px; }
+  .fw-600 { font-weight: 600; }
+  .display-font { font-family: var(--font-display); font-weight: 700; }
+
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--text-low); font-size: 13px; }
+
+  /* ── SUCCESS ALERT ───────────────────────── */
+  .alert-success {
+    background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2);
+    border-radius: var(--radius-sm); padding: 10px 14px;
+    font-size: 12px; color: var(--emerald); margin-bottom: 12px;
+    display: none;
+  }
+  .alert-success.show { display: block; animation: fadeUp 0.2s ease; }
+
+  /* ── PILL TABS ────────────────────────────── */
+  .pill-tabs { display: flex; gap: 4px; background: var(--surface2); padding: 4px; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 16px; }
+  .pill-tab { flex: 1; padding: 6px 10px; border-radius: 7px; font-size: 11px; font-weight: 600; font-family: var(--font-sans); color: var(--text-low); cursor: pointer; border: none; background: transparent; transition: all 0.14s; text-align: center; }
+  .pill-tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 5px rgba(0,0,0,0.3); }
+
+  /* ── COURSE CARD ─────────────────────────── */
+  .course-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .course-card:hover { border-color: rgba(59,130,246,0.3); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+  .course-code { font-family: var(--font-mono); font-size: 10px; color: var(--accent); margin-bottom: 6px; }
+  .course-title { font-family: var(--font-display); font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<div id="app" data-current-role="student">
+
+  <!-- ═══════════════════════════════════════ SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">EP</div>
+      <div>
+        <div class="logo-text">EduPredict</div>
+        <div class="logo-role" id="sidebar-role-label">student portal</div>
+      </div>
+    </div>
+
+    <div class="role-switcher">
+      <div class="role-tabs">
+        <button class="role-tab active" data-role="student" onclick="switchRole('student')">Student</button>
+        <button class="role-tab" data-role="professor" onclick="switchRole('professor')">Professor</button>
+        <button class="role-tab" data-role="admin" onclick="switchRole('admin')">Admin</button>
+      </div>
+    </div>
+
+    <div class="sidebar-nav" id="sidebar-nav"></div>
+
+    <div class="sidebar-foot">
+      <div class="user-chip">
+        <div class="avatar" id="sidebar-avatar">AJ</div>
+        <div>
+          <div class="user-name" id="sidebar-user-name">Alice Johnson</div>
+          <div class="user-sub" id="sidebar-user-role" style="color:var(--accent)">student</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════════════════════════════ MAIN -->
+  <div id="main">
+    <header id="topbar">
+      <div class="topbar-left">
+        <div class="page-accent"></div>
+        <span class="page-title" id="page-title">Dashboard</span>
+      </div>
+      <div class="topbar-right">
+        <div class="icon-btn" id="notif-btn" onclick="toggleNotif()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-mid)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <div class="notif-badge" id="notif-count">2</div>
+        </div>
+
+        <!-- Notification Panel -->
+        <div class="notif-panel" id="notif-panel" style="display:none; position:absolute; top:52px; right:16px;">
+          <div class="notif-head">
+            <span style="font-size:13px;font-weight:700;font-family:var(--font-display)">Notifications</span>
+            <span style="font-size:11px;color:var(--accent);cursor:pointer" onclick="markAllRead()">Mark all read</span>
+          </div>
+          <div id="notif-list"></div>
+        </div>
+
+        <div class="avatar-top" id="topbar-avatar">AJ</div>
+      </div>
+    </header>
+
+    <div id="content"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════
+const DATA = {
+  student: {
+    name: "Alice Johnson", id: "STU-48291", dept: "Computer Science", year: 2, gpa: 3.74,
+    prediction: "PASS", confidence: 91,
+    grades: [
+      { code:"CS201", title:"Data Structures",        mid:88, quiz:85, assign:90, total:87.5, letter:"B+" },
+      { code:"MATH201",title:"Calculus II",           mid:76, quiz:72, assign:80, total:76.0, letter:"C+" },
+      { code:"CS301", title:"Database Systems",       mid:94, quiz:91, assign:93, total:92.8, letter:"A"  },
+      { code:"PHYS101",title:"Physics I",             mid:82, quiz:78, assign:84, total:81.3, letter:"B"  },
+      { code:"CS401", title:"AI & Machine Learning",  mid:96, quiz:94, assign:97, total:95.6, letter:"A+" },
+    ],
+    trend: [
+      {m:"Sep",v:74},{m:"Oct",v:78},{m:"Nov",v:76},{m:"Dec",v:82},{m:"Jan",v:85},{m:"Feb",v:88}
+    ],
+    radar: [
+      {s:"Attendance",v:94},{s:"Quizzes",v:84},{s:"Assignments",v:91},
+      {s:"Midterm",v:87},{s:"Homework",v:89},{s:"Participation",v:78}
+    ],
+    recs: [
+      "Excellent performance! Consider joining the ACM student chapter.",
+      "Attendance is strong — keep maintaining this consistency.",
+      "Quiz scores in Calculus can be improved — try weekly problem sets.",
+    ],
+    notifications: [
+      { id:1, type:"grade",      title:"Grade Updated",   msg:"CS401 midterm graded: 96/100",                  time:"2h ago", read:false },
+      { id:2, type:"assignment", title:"New Assignment",  msg:"CS301: Database design project due March 20",    time:"5h ago", read:false },
+      { id:3, type:"info",       title:"Enrollment Open", msg:"Summer 2025 course registration is now open",   time:"1d ago", read:true  },
+    ]
+  },
+  professor: {
+    name: "Dr. John Smith", dept: "CS Department",
+    courses: [
+      { code:"CS201",  title:"Data Structures",       enrolled:38, avg:74.2, risk:7,  pass:28, fail:3  },
+      { code:"CS301",  title:"Database Systems",      enrolled:42, avg:81.5, risk:4,  pass:36, fail:2  },
+      { code:"CS401",  title:"AI & Machine Learning", enrolled:29, avg:88.1, risk:2,  pass:27, fail:0  },
+    ],
+    students: [
+      { name:"Alice Johnson",  id:"STU-48291", dept:"CS",   gpa:3.74, status:"PASS",    year:2 },
+      { name:"Bob Smith",      id:"STU-29183", dept:"CS",   gpa:2.41, status:"AT_RISK", year:1 },
+      { name:"Charlie Brown",  id:"STU-58821", dept:"MATH", gpa:1.89, status:"FAIL",    year:3 },
+      { name:"Diana Prince",   id:"STU-74102", dept:"CS",   gpa:3.12, status:"AT_RISK", year:2 },
+      { name:"Evan Wilson",    id:"STU-33847", dept:"PHYS", gpa:3.91, status:"PASS",    year:1 },
+      { name:"Fiona Green",    id:"STU-91023", dept:"CS",   gpa:2.07, status:"AT_RISK", year:3 },
+    ]
+  },
+  admin: {
+    stats: { students:1284, professors:68, courses:143, avgGrade:74.8, passRate:71.4, atRisk:218, failing:94 },
+    trend: [
+      {m:"Sep",pass:65,risk:22,fail:13},{m:"Oct",pass:68,risk:20,fail:12},
+      {m:"Nov",pass:67,risk:21,fail:12},{m:"Dec",pass:70,risk:19,fail:11},
+      {m:"Jan",pass:69,risk:20,fail:11},{m:"Feb",pass:71,risk:18,fail:11},
+    ],
+    depts: [
+      {n:"Computer Science",s:412},{n:"Mathematics",s:287},
+      {n:"Physics",s:198},{n:"Engineering",s:243},{n:"Biology",s:144}
+    ]
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+// NAV CONFIG
+// ═══════════════════════════════════════════════════════════════
+const NAVS = {
+  student: [
+    {id:"s-dash",    label:"Dashboard",    icon:"dashboard", page:"student_dashboard"},
+    {id:"s-pred",    label:"My Prediction",icon:"zap",       page:"student_prediction"},
+    {id:"s-grades",  label:"Grades",       icon:"grades",    page:"student_grades"},
+    {id:"s-courses", label:"Courses",      icon:"courses",   page:"student_courses"},
+    {id:"s-msg",     label:"Messages",     icon:"msg",       page:"placeholder"},
+    {id:"s-timetable",label:"Timetable",   icon:"calendar",  page:"placeholder"},
+  ],
+  professor: [
+    {id:"p-dash",    label:"Dashboard",    icon:"dashboard", page:"prof_dashboard"},
+    {id:"p-students",label:"Students",     icon:"users",     page:"prof_students"},
+    {id:"p-grades",  label:"Enter Grades", icon:"grades",    page:"prof_grades"},
+    {id:"p-courses", label:"Courses",      icon:"courses",   page:"student_courses"},
+    {id:"p-analytics",label:"Analytics",  icon:"chart",     page:"prof_analytics"},
+  ],
+  admin: [
+    {id:"a-dash",    label:"Dashboard",    icon:"dashboard", page:"admin_dashboard"},
+    {id:"a-users",   label:"Users",        icon:"users",     page:"admin_users"},
+    {id:"a-courses", label:"Courses",      icon:"courses",   page:"admin_courses"},
+    {id:"a-analytics",label:"Analytics",  icon:"chart",     page:"admin_analytics"},
+    {id:"a-settings",label:"Settings",    icon:"settings",  page:"placeholder"},
+  ]
+};
+
+const PAGE_TITLES = {
+  student_dashboard:"Dashboard", student_prediction:"Performance Prediction",
+  student_grades:"Grades", student_courses:"Courses",
+  prof_dashboard:"Professor Dashboard", prof_students:"Students",
+  prof_grades:"Enter Grades", prof_analytics:"Course Analytics",
+  admin_dashboard:"Admin Dashboard", admin_users:"User Management",
+  admin_courses:"Course Management", admin_analytics:"System Analytics",
+  placeholder:"Coming Soon"
+};
+
+const USER_INFO = {
+  student:   {name:"Alice Johnson",  initials:"AJ", role:"student"},
+  professor: {name:"Dr. John Smith", initials:"JS", role:"professor"},
+  admin:     {name:"Sys Admin",      initials:"SA", role:"admin"},
+};
+
+// ═══════════════════════════════════════════════════════════════
+// SVG ICONS
+// ═══════════════════════════════════════════════════════════════
+function icon(type, size=14, color="currentColor") {
+  const paths = {
+    dashboard: "M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z",
+    zap:       "M13 2L3 14h9l-1 8 10-12h-9l1-8z",
+    grades:    "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2",
+    courses:   "M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2zM22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z",
+    msg:       "M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z",
+    calendar:  "M3 4h18v18H3zM16 2v4M8 2v4M3 10h18",
+    users:     "M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75",
+    chart:     "M18 20V10M12 20V4M6 20v-6",
+    settings:  "M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z",
+    trend:     "M23 6l-9.5 9.5-5-5L1 18",
+    star:      "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+    alert:     "M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01",
+    check:     "M20 6L9 17l-5-5",
+    shield:    "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
+    plus:      "M12 5v14M5 12h14",
+    trash:     "M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2",
+    book:      "M4 19.5A2.5 2.5 0 016.5 17H20",
+    save:      "M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2zM17 21v-8H7v8M7 3v5h8",
+    refresh:   "M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15",
+  };
+  const d = paths[type] || paths.dashboard;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let currentRole = "student";
+let currentPage = "student_dashboard";
+let notifOpen = false;
+const activeCharts = [];
+
+function destroyCharts() {
+  activeCharts.forEach(c => { try { c.destroy(); } catch(e){} });
+  activeCharts.length = 0;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ROLE SWITCH
+// ═══════════════════════════════════════════════════════════════
+function switchRole(role) {
+  currentRole = role;
+  document.getElementById("app").dataset.currentRole = role;
+  document.querySelectorAll(".role-tab").forEach(t => t.classList.toggle("active", t.dataset.role === role));
+  const info = USER_INFO[role];
+  document.getElementById("sidebar-role-label").textContent = role + " portal";
+  document.getElementById("sidebar-user-name").textContent = info.name;
+  document.getElementById("sidebar-user-role").textContent = info.role;
+  document.getElementById("sidebar-user-role").style.color =
+    role==="student"?"var(--accent)":role==="professor"?"var(--purple)":"#f97316";
+  document.getElementById("sidebar-avatar").textContent = info.initials;
+  document.getElementById("topbar-avatar").textContent = info.initials;
+  const firstPage = NAVS[role][0].page;
+  buildNav(role);
+  navigate(firstPage, NAVS[role][0].id);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAV BUILD
+// ═══════════════════════════════════════════════════════════════
+function buildNav(role) {
+  const nav = document.getElementById("sidebar-nav");
+  const items = NAVS[role];
+  nav.innerHTML = `<div class="nav-section">Navigation</div>` +
+    items.map(it => `
+      <div class="nav-item" id="nav-${it.id}" onclick="navigate('${it.page}','${it.id}')">
+        ${icon(it.icon, 14)}
+        <span>${it.label}</span>
+      </div>`).join("");
+}
+
+function navigate(page, navId) {
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  const el = document.getElementById("nav-"+navId);
+  if (el) el.classList.add("active");
+  currentPage = page;
+  document.getElementById("page-title").textContent = PAGE_TITLES[page] || page;
+  destroyCharts();
+  renderPage(page);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════════════════════════════════════
+function buildNotifPanel() {
+  const notifs = DATA.student.notifications;
+  document.getElementById("notif-list").innerHTML = notifs.map(n => `
+    <div class="notif-item" style="${n.read ? "" : "background:rgba(59,130,246,0.04)"}">
+      <div class="${n.read ? "notif-dot-read" : "notif-dot-unread"}"></div>
+      <div>
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-msg">${n.msg}</div>
+        <div class="notif-time">${n.time}</div>
+      </div>
+    </div>`).join("");
+}
+function toggleNotif() {
+  notifOpen = !notifOpen;
+  document.getElementById("notif-panel").style.display = notifOpen ? "block" : "none";
+  if (notifOpen) buildNotifPanel();
+}
+function markAllRead() {
+  DATA.student.notifications.forEach(n => n.read = true);
+  document.getElementById("notif-count").style.display = "none";
+  buildNotifPanel();
+}
+document.addEventListener("click", e => {
+  if (notifOpen && !e.target.closest("#notif-btn") && !e.target.closest("#notif-panel")) {
+    notifOpen = false;
+    document.getElementById("notif-panel").style.display = "none";
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
+// STAT CARD HTML
+// ═══════════════════════════════════════════════════════════════
+function statCard(label, val, hint, iconType, colorVar, glowColor) {
+  return `<div class="stat-card">
+    <div class="stat-glow" style="background:radial-gradient(circle,${glowColor} 0%,transparent 70%)"></div>
+    <div class="stat-top">
+      <span class="stat-label">${label}</span>
+      <div class="stat-icon" style="background:${glowColor.replace("0.15","0.12")}">
+        ${icon(iconType, 16, colorVar)}
+      </div>
+    </div>
+    <div class="stat-val" style="color:${colorVar}">${val}</div>
+    ${hint ? `<div class="stat-hint">${hint}</div>` : ""}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PROGRESS BAR HTML
+// ═══════════════════════════════════════════════════════════════
+function gradeBar(label, val) {
+  const pct = Math.min(val,100);
+  const color = pct>=70?"var(--emerald)":pct>=50?"var(--amber)":"var(--red)";
+  return `<div style="margin-bottom:10px">
+    <div class="flex justify-between mb-1" style="margin-bottom:5px">
+      <span style="font-size:11px;color:var(--text-mid)">${label}</span>
+      <span style="font-size:11px;font-family:var(--font-mono);color:${color}">${val.toFixed(0)}%</span>
+    </div>
+    <div class="progress"><div class="progress-fill" style="width:${pct}%;background:${color};box-shadow:0 0 8px ${color}60"></div></div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PREDICTION RING SVG
+// ═══════════════════════════════════════════════════════════════
+function predRing(val, status) {
+  const r=48, circ=2*Math.PI*r;
+  const colors = {PASS:"var(--emerald)",AT_RISK:"var(--amber)",FAIL:"var(--red)"};
+  const stroke = colors[status]||"var(--accent)";
+  const offset = circ - (val/100)*circ;
+  return `<div class="ring-wrap">
+    <svg width="110" height="110" viewBox="0 0 110 110" class="ring-svg">
+      <circle cx="55" cy="55" r="${r}" class="ring-track"/>
+      <circle cx="55" cy="55" r="${r}" class="ring-fill"
+        stroke="${stroke}"
+        stroke-dasharray="${circ}" stroke-dashoffset="${offset}"
+        style="filter:drop-shadow(0 0 8px ${stroke}80)"/>
+    </svg>
+    <div class="ring-center">
+      <div class="ring-val" style="color:${stroke}">${val}%</div>
+      <div class="ring-lbl">confidence</div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CHART.JS DEFAULTS
+// ═══════════════════════════════════════════════════════════════
+Chart.defaults.color = "#475569";
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.font.size = 10;
+const TOOLTIP_PLUGIN = {
+  backgroundColor: "#111827",
+  borderColor: "#1e2d4a",
+  borderWidth: 1,
+  padding: 10,
+  titleColor: "#94a3b8",
+  bodyColor: "#f1f5f9",
+  cornerRadius: 9,
+  titleFont: {family:"'IBM Plex Mono',monospace", size:10},
+  bodyFont: {family:"'IBM Plex Mono',monospace", size:11}
+};
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE: STUDENT DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderStudentDashboard() {
+  const d = DATA.student;
+  const avgGrade = (d.grades.reduce((a,g)=>a+g.total,0)/d.grades.length).toFixed(1);
+
+  document.getElementById("content").innerHTML = `
+  <div class="page">
+    <!-- Hero -->
+    <div class="hero-banner">
+      <div class="hero-grid"></div>
+      <div class="hero-glow"></div>
+      <div class="hero-inner">
+        <div>
+          <p style="font-size:11px;color:var(--text-mid);margin-bottom:5px">Welcome back 👋</p>
+          <h2 style="font-family:var(--font-display);font-weight:800;font-size:21px;letter-spacing:-0.5px;margin-bottom:5px">${d.name}</h2>
+          <p style="font-size:12px;color:var(--text-mid)">${d.dept} &nbsp;·&nbsp; Year ${d.year} &nbsp;·&nbsp; <span class="mono" style="font-size:11px">${d.id}</span></p>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px">
+          <span class="badge badge-pass">✓ PASS</span>
+          <span style="font-size:11px;color:var(--text-low)">GPA <span class="mono" style="color:var(--accent-hi)">${d.gpa}</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="g4 mb3">
+      ${statCard("Average Grade", avgGrade+"%", "Across 5 courses", "star", "var(--accent)", "rgba(59,130,246,0.15)")}
+      ${statCard("Active Courses", "5", "Spring 2025", "courses", "var(--purple)", "rgba(167,139,250,0.15)")}
+      ${statCard("GPA", d.gpa, "+0.12 this semester", "trend", "var(--emerald)", "rgba(16,185,129,0.15)")}
+      ${statCard("AI Status", "PASS", d.confidence+"% confidence", "zap", "var(--emerald)", "rgba(16,185,129,0.12)")}
+    </div>
+
+    <div class="g2 mb3">
+      <!-- Grade Trend Chart -->
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">Grade Trend</div><div class="card-sub">Monthly performance this semester</div></div>
+        </div>
+        <div class="chart-wrap" style="height:190px"><canvas id="trendChart"></canvas></div>
+      </div>
+
+      <!-- Prediction Card -->
+      <div class="card">
+        <div class="card-header">
+          <div><div class="card-title">AI Prediction</div><div class="card-sub">Based on latest academic data</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:16px;margin-bottom:14px">
+          ${predRing(d.confidence, d.prediction)}
+          <div style="flex:1;margin-top:4px">
+            ${d.radar.slice(0,3).map(r=>gradeBar(r.s, r.v)).join("")}
+          </div>
+        </div>
+        <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);border-radius:9px;padding:11px 13px">
+          <p style="font-size:11px;color:var(--emerald);font-weight:600;margin-bottom:3px">✓ On Track to Pass</p>
+          <p style="font-size:11px;color:var(--text-mid);line-height:1.5">${d.recs[0]}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grades Table -->
+    <div class="card">
+      <div class="card-header">
+        <div><div class="card-title">Course Grades</div><div class="card-sub">All courses this semester</div></div>
+        <button class="btn btn-ghost btn-sm">${icon("grades",11)} Export</button>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Course</th><th>Midterm</th><th>Quiz Avg</th><th>Assignment</th><th>Total</th><th>Letter</th></tr></thead>
+        <tbody>
+          ${d.grades.map(g=>{
+            const cls = g.letter.startsWith("A")?"grade-a":g.letter.startsWith("B")?"grade-b":g.letter.startsWith("C")?"grade-c":"grade-d";
+            const tc = g.total>=70?"var(--text)":g.total>=50?"var(--amber)":"var(--red)";
+            return `<tr>
+              <td>
+                <div class="fw-600" style="color:var(--text);font-size:12px">${g.title}</div>
+                <div class="mono" style="font-size:10px;color:var(--text-low);margin-top:2px">${g.code}</div>
+              </td>
+              <td class="mono" style="color:${g.mid>=70?"var(--text)":"var(--amber)"}">${g.mid}</td>
+              <td class="mono" style="color:${g.quiz>=70?"var(--text)":"var(--amber)"}">${g.quiz}</td>
+              <td class="mono" style="color:${g.assign>=70?"var(--text)":"var(--amber)"}">${g.assign}</td>
+              <td class="mono fw-600" style="color:${tc};font-size:13px">${g.total.toFixed(1)}%</td>
+              <td><span class="mono fw-600 fs-12 ${cls}">${g.letter}</span></td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+
+  // Draw trend chart
+  const ctx = document.getElementById("trendChart").getContext("2d");
+  const ch = new Chart(ctx, {
+    type:"line",
+    data:{
+      labels: d.trend.map(t=>t.m),
+      datasets:[{
+        label:"Grade",
+        data: d.trend.map(t=>t.v),
+        borderColor:"#3b82f6", borderWidth:2,
+        backgroundColor: createGradient(ctx, "#3b82f6"),
+        pointBackgroundColor:"#3b82f6", pointRadius:4, pointHoverRadius:6,
+        tension:0.4, fill:true
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:TOOLTIP_PLUGIN},
+      scales:{
+        x:{grid:{color:"rgba(255,255,255,0.04)"},ticks:{color:"#475569"}},
+        y:{min:60,max:100,grid:{color:"rgba(255,255,255,0.04)"},ticks:{color:"#475569"}}
+      }
+    }
+  });
+  activeCharts.push(ch);
+}
+
+function createGradient(ctx, color) {
+  try {
+    const g = ctx.createLinearGradient(0,0,0,200);
+    g.addColorStop(0, color+"44"); g.addColorStop(1, color+"00");
+    return g;
+  } catch(e){ return color+"22"; }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE: STUDENT PREDICTION
+// ═══════════════════════════════════════════════════════════════
+function renderStudentPrediction() {
+  const d = DATA.student;
+  const running = {active:false};
+
+  document.getElementById("content").innerHTML = `
+  <div class="page">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px">
+      <div>
+        <h2 style="font-family:var(--font-display);font-weight:800;font-size:18px;letter-spacing:-0.4px;margin-bottom:4px">Performance Prediction</h2>
+        <p style="font-size:12px;color:var(--text-mid)">AI-powered analysis using Random Forest Classifier &nbsp;·&nbsp; Updated 2h ago</p>
+      </div>
+      <button class="btn btn-primary" id="rerun-btn" onclick="simulateRerun()">${icon("zap",12)} Re-run Analysis</button>
+    </div>
+
+    <div id="pred-alert" class="alert-success">✓ Prediction complete — model updated with latest data.</div>
+
+    <div class="g2 mb3">
+      <!-- Main Status -->
+      <div class="card" style="background:linear-gradient(135deg,rgba(16,185,129,0.08) 0%,transparent 60%);border-color:rgba(16,185,129,0.2)">
+        <p style="font-size:10px;color:var(--text-low);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px">Current Prediction</p>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+          <div>
+            <span class="badge badge-pass" style="font-size:12px;padding:5px 13px">✓ PASS</span>
+            <p style="font-size:13px;font-weight:600;color:var(--text);margin-top:10px">Excellent Performance</p>
+            <p style="font-size:11px;color:var(--text-mid);margin-top:3px;line-height:1.5">On track to pass all courses this semester</p>
+          </div>
+          ${predRing(d.confidence, d.prediction)}
+        </div>
+        <div style="display:flex;gap:7px">
+          ${[{l:"PASS",v:82,c:"var(--emerald)"},{l:"AT RISK",v:13,c:"var(--amber)"},{l:"FAIL",v:5,c:"var(--red)"}].map(p=>`
+            <div style="flex:1;background:var(--surface2);border-radius:8px;padding:9px 11px;border:1px solid var(--border)">
+              <p style="font-size:9px;color:var(--text-low);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px">${p.l}</p>
+              <p class="mono" style="font-size:18px;font-weight:500;color:${p.c}">${p.v}%</p>
+            </div>`).join("")}
+        </div>
+      </div>
+
+      <!-- Radar Chart -->
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Performance Radar</div><div class="card-sub">Score across all factors</div></div></div>
+        <div class="chart-wrap" style="height:210px"><canvas id="radarChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Score Bars -->
+    <div class="card mb3">
+      <div class="card-header"><div><div class="card-title">Score Breakdown</div><div class="card-sub">Individual metric analysis</div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 28px">
+        ${d.radar.map(r=>gradeBar(r.s, r.v)).join("")}
+      </div>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">AI Recommendations</div><div class="card-sub">Personalized suggestions</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:9px">
+        ${d.recs.map((rec,i)=>`
+          <div class="rec-item">
+            <div class="rec-icon">${icon(["trend","star","check"][i%3],12,"var(--accent-hi)")}</div>
+            <p style="font-size:12px;color:var(--text-mid);line-height:1.6">${rec}</p>
+          </div>`).join("")}
+      </div>
+    </div>
+  </div>`;
+
+  // Radar chart
+  const ctx = document.getElementById("radarChart").getContext("2d");
+  const ch = new Chart(ctx, {
+    type:"radar",
+    data:{
+      labels: d.radar.map(r=>r.s),
+      datasets:[{
+        label:"Score",
+        data: d.radar.map(r=>r.v),
+        borderColor:"#3b82f6", borderWidth:2,
+        backgroundColor:"rgba(59,130,246,0.12)",
+        pointBackgroundColor:"#3b82f6", pointRadius:4
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:TOOLTIP_PLUGIN},
+      scales:{r:{
+        min:0, max:100,
+        grid:{color:"rgba(255,255,255,0.06)"},
+        angleLines:{color:"rgba(255,255,255,0.06)"},
+        pointLabels:{color:"#64748b",font:{size:10}},
+        ticks:{backdropColor:"transparent",color:"#475569",stepSize:25}
+      }}
+    }
+  });
+  activeCharts.push(ch);
+}
+
+function simulateRerun() {
+  const btn = document.getElementById("rerun-btn");
+  btn.innerHTML = icon("refresh",12) + " Analyzing...";
+  btn.disabled = true;
+  setTimeout(()=>{
+    btn.innerHTML = icon("zap",12) + " Re-run Analysis";
+    btn.disabled = false;
+    const alert = document.getElementById("pred-alert");
+    if(alert){ alert.classList.add("show"); setTimeout(()=>alert.classList.remove("show"),3000); }
+  }, 1800);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE: STUDENT GRADES
+// ═══════════════════════════════════════════════════════════════
+function renderStudentGrades() {
+  const d = DATA.student;
+  const avg = (d.grades.reduce((a,g)=>a+g.total,0)/d.grades.length).toFixed(1);
+
+  document.getElementById("content").innerHTML = `
+  <div class="page">
+    <div class="g4 mb3">
+      ${statCard("Average Grade", avg+"%", "All courses",   "star",  "var(--accent)",  "rgba(59,130,246,0.15)")}
+      ${statCard("Highest Grade", "95.6%", "CS401 — A+",   "trend", "var(--emerald)", "rgba(16,185,129,0.15)")}
+      ${statCard("Lowest Grade",  "76.0%", "MATH201 — C+", "alert", "var(--amber)",   "rgba(245,158,11,0.15)")}
+      ${statCard("Credits",       "15",    "This semester", "book",  "var(--purple)",  "rgba(167,139,250,0.15)")}
+    </div>
+
+    <!-- Bar Chart -->
+    <div class="card mb3">
+      <div class="card-header"><div><div class="card-title">Grade Distribution</div><div class="card-sub">Course comparison</div></div></div>
+      <div class="chart-wrap" style="height:200px"><canvas id="gradesBarChart"></canvas></div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+      <div class="card-header">
+        <div><div class="card-title">All Grades</div><div class="card-sub">Semester average: ${avg}%</div></div>
+        <button class="btn btn-ghost btn-sm">${icon("save",11)} Download</button>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Course</th><th>Midterm</th><th>Final</th><th>Quizzes</th><th>Assignment</th><th>Total</th><th>Grade</th></tr></thead>
+        <tbody>
+          ${d.grades.map(g=>{
+            const gc = g.letter.startsWith("A")?"grade-a":g.letter.startsWith("B")?"grade-b":g.letter.startsWith("C")?"grade-c":"grade-d";
+            return `<tr>
+              <td>
+                <div style="font-weight:600;color:var(--text);font-size:12px">${g.title}</div>
+                <div class="mono" style="font-size:10px;color:var(--text-low);margin-top:1px">${g.code}</div>
+              </td>
+              <td class="mono">${g.mid}</td>
+              <td class="mono" style="color:var(--text-low)">—</td>
+              <td class="mono">${g.quiz}</td>
+              <td class="mono">${g.assign}</td>
+              <td class="mono" style="font-weight:600;color:var(--accent-hi);font-size:13px">${g.total.toFixed(1)}%</td>
+              <td><span class="mono fw-600 ${gc}" style="font-size:14px">${g.letter}</span></td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+
+  const ctx = document.getElementById("gradesBarChart").getContext("2d");
+  const ch = new Chart(ctx,{
+    type:"bar",
+    data:{
+      labels: d.grades.map(g=>g.code),
+      datasets:[
+        {label:"Midterm",   data:d.grades.map(g=>g.mid),    backgroundColor:"#3b82f680", borderRadius:4},
+        {label:"Quiz Avg",  data:d.grades.map(g=>g.quiz),   backgroundColor:"#a78bfa80", borderRadius:4},
+        {label:"Total",     data:d.grades.map(g=>g.total),  backgroundColor:"#10b98180", borderRadius:4},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:"#64748b",usePointStyle:true,pointStyle:"circle",padding:16}},tooltip:TOOLTIP_PLUGIN},
+      scales:{
+        x:{grid:{display:false},ticks:{color:"#475569"}},
+        y:{min:50,max:100,grid:{color:"rgba(255,255,255,0.04)"},ticks:{color:"#475569"}}
+      }
+    }
+  });
+  activeCharts.push(ch);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE: STUDENT COURSES
+// ═══════════════════════════════════════════════════════════════
+function renderStudentCourses() {
+  const courses = [
+    {code:"CS201",  title:"Data Structures & Algorithms",  dept:"Computer Science", credits:3, prof:"Dr. Smith",   enrolled:38, schedule:"Mon/Wed 09:00"},
+    {code:"MATH201",title:"Calculus II",                   dept:"Mathematics",      credits:4, prof:"Dr. Jones",   enrolled:51, schedule:"Tue/Thu 11:00"},
+    {code:"CS301",  title:"Database Systems",              dept:"Computer Science", credits:3, prof:"Dr. Smith",   enrolled:42, schedule:"Mon/Wed 14:00"},
+    {code:"PHYS101",title:"Physics I",                     dept:"Physics",          credits:4, prof:"Dr. Brown",   enrolled:44, schedule:"Tue/Thu 09:00"},
+    {code:"CS401",  title:"AI & Machine Learning",         dept:"Computer Science", credits:3, prof:"Dr. Wilson",  enrolled:29, schedule:"Fri 10:00"},
+  ];
+  document.getElementById("content").innerHTML = `
+  <div class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div><h3 style="font-family:var(--font-display);font-weight:700;font-size:15px">Enrolled Courses</h3>
+        <p style="font-size:11px;color:var(--text-low);margin-top:2px">${courses.length} courses · Spring 2025</p></div>
+      <button class="btn btn-ghost btn-sm">${icon("plus",11)} Browse More</button>
+    </div>
+    <div class="g3">
+      ${courses.map(c=>`
+        <div class="course-card">
+          <div class="course-code">${c.code}</div>
+          <div class="course-title">${c.title}</div>
+          <p style="font-size:11px;color:var(--text-low);margin-bottom:12px">${c.dept}</p>
+          <div class="divider" style="margin:10px 0 10px"></div>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <div style="display:flex;justify-content:space-between;font-size:11px">
+              <span style="color:var(--text-low)">Professor</span>
+              <span style="color:var(--text-mid)">${c.prof}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11px">
+              <span style="color:var(--text-low)">Schedule</span>
+              <span class="mono" style="font-size:10px;color:var(--accent-hi)">${c.schedule}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11px">
+              <span style="color:var(--text-low)">Credits</span>
+              <span style="color:var(--text-mid)">${c.credits} cr</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11px">
+              <span style="color:var(--text-low)">Enrolled</span>
+              <span style="color:var(--text-mid)">${c.enrolled} students</span>
+            </div>
+          </div>
+          <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:12px">${icon("book",11)} View Materials</button>
+        </div>`).join("")}
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE: PROFESSOR DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderProfDashboard() {
+  const d = DATA.professor;
+  const totalEnrolled = d.courses.reduce((a,c)=>a+c.enrolled,0);
+  const totalRisk = d.courses.reduce((a,c)=>a+c.risk,0);
+
+  document.getElementById("content").innerHTML = `
+  <div class="page">
+    <div class="g4 mb3">
+      ${statCard("My Courses",     d.courses.length,       "Active this semester", "courses", "var(--purple)",  "rgba(167,139,250,0.15)")}
+      ${statCard("Total Students", totalEnrolled,           "All courses",          "users",   "var(--accent)",  "rgba(59,130,246,0.15)")}
+      ${statCard("At Risk",        totalRisk,               "Need attention",       "alert",   "var(--amber)",   "rgba(245,158,11,0.15)")}
+      ${statCard("Avg Pass Rate",  "81.2%",                 "This semester",        "trend",   "var(--emerald)", "rgba(16,185,129,0.15)")}
+    </div>
+
+    <div class="g2 mb3">
+      <!-- Bar chart -->
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Grade Distribution by Course</div><div class="card-sub">Pass / At-Risk / Fail</div></div></div>
+        <div class="chart-wrap" style="height:210px"><canvas id="distChart"></canvas></div>
+      </div>
+      <!-- Course cards -->
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Course Summary</div><div class="card-sub">Your active courses</div></div></div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          ${d.courses.map(c=>`
+            <div style="background:var(--surface2);border-radius:10px;padding:13px 15px;border:1px solid var(--border);transition:border-color 0.15s" onmouseover="this.style.borderColor='var(--border2)'" onmouseout="this.style.borderColor='var(--border)'">
+              <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+                <div>
+                  <span class="mono" style="font-size:10px;color:var(--purple);margin-right:8px">${c.code}</span>
+                  <span style="font-size:12px;font-weight:600;color:var(--text)">${c.title}</span>
+                </div>
+                <span class="mono" style="font-size:12px;color:var(--accent-hi)">${c.avg.toFixed(1)}%</span>
+              </div>
+              <div style="display:flex;gap:14px;font-size:11px;color:var(--text-low)">
+                <span>${c.enrolled} enrolled</span>
+                <span style="color:var(--amber)">⚠ ${c.risk} at risk</span>
+                <span style="color:var(--red)">✗ ${c.fail} failing</span>
+                <span style="color:var(--emerald)">✓ ${c.pass} passing</span>
+              </div>
+            </div>`).join("")}
+        </div>
+      </div>
+    </div>
+
+    <!-- Students Table -->
+    <div class="card">
+      <div class="card-header">
+        <div><div class="card-title">Student Overview</div><div class="card-sub">All enrolled students with prediction status</div></div>
+        <button class="btn btn-primary btn-sm">${icon("zap",11)} Predict All</button>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Student</th><th>ID</th><th>Department</th><th>Year</th><th>GPA</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          ${d.students.map(s=>`
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:9px">
+                  <div class="avatar" style="width:28px;height:28px;font-size:10px">${s.name.split(" ").map(n=>n[0]).join("")}</div>
+                  <span style="font-weight:600;color:var(--text);font-size:12px">${s.name}</span>
+                </div>
+              </td>
+              <td class="mono" style="font-size:10px">${s.id}</td>
+              <td style="font-size:11px">${s.dept}</td>
+              <td style="font-size:11px">${s.year}</td>
+              <td class="mono" style="font-weight:600;color:var(--accent-hi)">${s.gpa.toFixed(2)}</td>
+              <td><span class="badge badge-${s.status==="PASS"?"pass":s.status==="AT_RISK"?"risk":"fail"}">${s.status.replace("_"," ")}</span></td>
+              <td><button class="btn btn-ghost btn-sm">${icon("zap",10)} Predict</button></td>
+            </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+
+  const ctx = document.getElementById("distChart").getContext("2d");
+  const ch = new Chart(ctx,{
+    type:"bar",
+    data:{
+      labels: d.courses.map(c=>c.code),
+      datasets:[
+        {label:"Pass",    data:d.courses.map(c=>c.pass), backgroundColor:"#10b98180", borderRadius:4},
+        {label:"At Risk", data:d.courses.map(c=>c.risk), backgroundColor:"#f59e0b80", borderRadius:4},
+        {label:"Fail",    data:d.courses.map(c=>c.fail), backgroundColor:"#ef444480", borderRadius:4},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:"#64748b",usePointStyle:true,pointStyle:"circle",padding:14}},tooltip:TOOLTIP_PLUGIN},
+      scales:{
+        x:{grid:{display:false},ticks:{color:"#475569"}},
+        y:{grid:{color:"rgba(255,255,255,0.04)"},ticks:{color:"#475569"}}
+      }
+    }
+  });
+  activeCharts.push(ch);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE: PROFESSOR GRADE ENTRY
+// ═══════════════════════════════════════════════════════════════
+function renderProfGrades() {
+  const d = DATA.professor;
+  document.getElementById("content").innerHTML = `
+  <div class="page">
+    <div class="g2">
+      <div>
+        <div class="card mb3">
+          <div class="card-header"><div><div class="card-title">Enter Grades</div><div class="card-sub">Record student performance data</div></div></div>
+          <div id="grade-success" class="alert-success">✓ Grade saved and student notified.</div>
+          <div class="form-group">
+            <label>Course</label>
+            <select class="select">
+              <option value="">Select course...</option>
+              ${d.courses.map(c=>`<option>${c.code} — ${c.title}</option>`).join("")}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Student</label>
+            <select class="select">
+              <option value="">Select student...</option>
+              ${d.students.map(s=>`<option>${s.name} (${s.id})</option>`).join("")}
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            ${[["Midterm Grade","0–100"],["Final Grade","0–100"],["Quiz Average","0–100"],["Assignment Avg","0–100"],["Homework Avg","0–100"],["Participation","0–100"]].map(([l,p])=>`
+              <div class="form-group" style="margin-bottom:0">
+                <label>${l}</label>
+                <input type="number" min="0" max="100" placeholder="${p}" style="margin-top:0">
+              </div>`).join("")}
+          </div>
+          <div style="margin-top:16px;display:flex;gap:8px">
+            <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="submitGrade()">${icon("save",12)} Save Grade</button>
+            <button class="btn btn-ghost">${icon("zap",12)} Save & Predict</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card mb3">
+          <div class="card-header"><div><div class="card-title">Recent Grade Entries</div><div class="card-sub">Last 5 records</div></div></div>
+          <table class="tbl">
+            <thead><tr><th>Student</th><th>Course</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+              ${d.students.slice(0,5).map((s,i)=>{
+                const totals=[87.5,62.1,44.8,71.2,92.0];
+                const courses=["CS201","CS301","CS401","CS201","CS301"];
+                const tc=totals[i]; const sc=tc>=70?"pass":tc>=50?"risk":"fail";
+                return `<tr>
+                  <td style="font-size:12px;font-weight:600;color:var(--text)">${s.name}</td>
+                  <td class="mono" style="font-size:11px">${courses[i]}</td>
+                  <td class="mono" style="color:${tc>=70?"var(--emerald)":tc>=50?"var(--amber)":"var(--red)"}">${tc.toFixed(1)}%</td>
+                  <td><span class="badge badge-${sc}">${sc.toUpperCase().replace("RISK","AT RISK")}</span></td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Grade Scale Reference</div></div></div>
+          <div style="display:flex;flex-direction:column;gap:7px">
+            ${[["A+","97–100","grade-a"],["A","93–96","grade-a"],["B+","87–89","grade-b"],["B","83–86","grade-b"],["C+","77–79","grade-c"],["C","73–76","grade-c"],["F","< 60","grade-f"]].map(([g,r,cls])=>`
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:var(--surface2);border-radius:7px">
+                <span class="mono fw-600 ${cls}" style="font-size:14px">${g}</span>
+                <span style="font-size:11px;color:var(--text-low)">${r}</span>
+              </div>`).join("")}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function submitGrade() {
+  const el = document.getElementById("grade-success");
+  if(el){ el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),3000); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE: PROFESSOR ANALYTICS
+// ═══════════════════════════════════════════════════════════════
+function renderProfAnalytics() {
+  const d = DATA.professor;
+  document.getElementById("content").innerHTML = `
+  <div class="page">
+    <div class="g2 mb3">
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Class Performance Overview</div><div class="card-sub">Average grades by course</div></div></div>
+        <div class="chart-wrap" style="height:210px"><canvas id="avgChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Risk Distribution</div><div class="card-sub">Current prediction status</div></div></div>
+        <div class="chart-wrap" style="height:210px"><canvas id="riskPieChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">Course Analytics Breakdown</div><div class="card-sub">Detailed metrics per course</div></div></div>
+      ${d.courses.map(c=>{
+        const pp=(c.pass/c.enrolled*100).toFixed(0), rp=(c.risk/c.enrolled*100).toFixed(0), fp=(c.fail/c.enrolled*100).toFixed(0);
+        return `<div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div>
+              <span class="mono" style="font-size:10px;color:var(--purple);margin-right:8px">${c.code}</span>
+              <span style="font-size:13px;font-weight:600;color:var(--text)">${c.title}</span>
+            </div>
+            <span class="mono" style="font-size:14px;color:var(--accent-hi)">${c.avg.toFixed(1)}% avg</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+            ${[["Passing",c.pass,pp,"var(--emerald)"],["At Risk",c.risk,rp,"var(--amber)"],["Failing",c.fail,fp,"var(--red)"]].map(([l,n,p,col])=>`
+              <div style="background:var(--surface2);border-radius:9px;padding:10px 12px;border:1px solid var(--border)">
+                <div style="font-size:10px;color:var(--text-low);margin-bottom:4px">${l}</div>
+                <div class="mono" style="font-size:20px;color:${col};font-weight:500">${n}</div>
+                <div style="font-size:10px;color:var(--text-low);margin-top:2px">${p}% of class</div>
+              </div>`).join("")}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+  </div>`;
+
+  const c1 = new Chart(document.getElementById("avgChart").getContext("2d"),{
+    type:"bar",
+    data:{
+      labels:d.courses.map(c=>c.code),
+      datasets:[{label:"Avg Grade",data:d.courses.map(c=>c.avg),backgroundColor:["#3b82f680","#a78bfa80","#10b98180"],borderRadius:5}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:TOOLTIP_PLUGIN},
+      scales:{x:{grid:{display:false},ticks:{color:"#475569"}},y:{min:60,max:100,grid:{color:"rgba(255,255,255,0.04)"},ticks:{color:"#475569"}}}}
+  });
+  activeCharts.push(c1);
+
+  const total = d.students.length;
+  const pass=d.students.filter(s=>s.status==="PASS").length;
+  const risk=d.students.filter(s=>s.status==="AT_RISK").length;
+  const fail=d.students.filter(s=>s.status==="FAIL").length;
+  const c2 = new Chart(document.getElementById("riskPieChart").getContext("2d"),{
+    type:"doughnut",
+    data:{
+      labels:["Pass","At Risk","Fail"],
+      datasets:[{data:[pass,risk,fail],backgroundColor:["#10b98166","#f59e0b66","#ef444466"],borderColor:["#10b981","#f59e0b","#ef4444"],borderWidth:2}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:"60%",
+      plugins:{legend:{labels:{color:"#64748b",usePointStyle:true,pointStyle:"circle",padding:14}},tooltip:TOOLTIP_PLUGIN}}
+  });
+  activeCharts.push(c2);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE: ADMIN DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderAdminDashboard() {
+  const d = DATA.admin;
+  document.getElementById("content").innerHTML = `
+  <div class="page">
+    <!-- System banner -->
+    <div style="display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin-bottom:16px">
+      <div style="width:40px;height:40px;border-radius:11px;background:rgba(249,115,22,0.1);border:1px solid rgba(249,115,22,0.2);display:flex;align-items:center;justify-content:center">${icon("shield",20,"#f97316")}</div>
+      <div>
+        <p style="font-family:var(--font-display);font-weight:700;font-size:14px">System Administration</p>
+        <p style="font-size:11px;color:var(--text-mid);margin-top:1px">Full platform monitoring and control panel</p>
+      </div>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:7px">
+        <div style="width:7px;height:7px;border-radius:50%;background:var(--emerald);box-shadow:0 0 8px var(--emerald)"></div>
+        <span style="font-size:11px;color:var(--emerald)">All systems operational</span>
+      </div>
+    </div>
+
+    <div class="g4 mb3">
+      ${statCard("Total Students",  d.stats.students.toLocaleString(), "Active enrollments",  "users",   "var(--accent)",  "rgba(59,130,246,0.15)")}
+      ${statCard("Professors",       d.stats.professors,               "Teaching staff",       "users",   "var(--purple)",  "rgba(167,139,250,0.15)")}
+      ${statCard("Active Courses",   d.stats.courses,                  "This semester",        "courses", "var(--emerald)", "rgba(16,185,129,0.15)")}
+      ${statCard("System Avg Grade", d.stats.avgGrade+"%",             "All students",         "chart",   "var(--amber)",   "rgba(245,158,11,0.15)")}
+    </div>
+    <div class="g4 mb3">
+      ${statCard("Pass Rate",        d.stats.passRate+"%", "Above 70%",          "check",  "var(--emerald)", "rgba(16,185,129,0.12)")}
+      ${statCard("At Risk",          d.stats.atRisk,       "Need intervention",   "alert",  "var(--amber)",   "rgba(245,158,11,0.12)")}
+      ${statCard("Failing",          d.stats.failing,      "Below 50%",           "alert",  "var(--red)",     "rgba(239,68,68,0.12)")}
+      ${statCard("Predictions Run",  "3,842",              "This month",          "zap",    "var(--accent)",  "rgba(59,130,246,0.12)")}
+    </div>
+
+    <div class="g2 mb3">
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Student Risk Trend</div><div class="card-sub">Pass / At-Risk / Fail over time</div></div></div>
+        <div class="chart-wrap" style="height:210px"><canvas id="trendAreaChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Department Breakdown</div><div class="card-sub">Students per department</div></div></div>
+        <div class="chart-wrap" style="height:210px"><canvas id="deptChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- System metrics -->
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">System Health Metrics</div><div class="card-sub">Key performance indicators</div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 28px">
+        ${[
+          ["Pass Rate",     d.stats.passRate,   "var(--emerald)"],
+          ["At-Risk Rate",  17.0,               "var(--amber)"],
+          ["Fail Rate",     100-d.stats.passRate-17, "var(--red)"],
+          ["Model Accuracy","94.2",             "var(--accent)"],
+        ].map(([l,v,c])=>gradeBar(l,parseFloat(v))).join("")}
+      </div>
+    </div>
+  </div>`;
+
+  const c1 = new Chart(document.getElementById("trendAreaChart").getContext("2d"),{
+    type:"line",
+    data:{
+      labels:d.trend.map(t=>t.m),
+      datasets:[
+        {label:"Pass",   data:d.trend.map(t=>t.pass), borderColor:"#10b981",backgroundColor:"#10b98120",fill:true,tension:0.4,borderWidth:2},
+        {label:"At Risk",data:d.trend.map(t=>t.risk), borderColor:"#f59e0b",backgroundColor:"#f59e0b15",fill:true,tension:0.4,borderWidth:2},
+        {label:"Fail",   data:d.trend.map(t=>t.fail), borderColor:"#ef4444",backgroundColor:"#ef444410",fill:true,tension:0.4,borderWidth:2},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:"#64748b",usePointStyle:true,pointStyle:"circle",padding:14}},tooltip:TOOLTIP_PLUGIN},
+      scales:{x:{grid:{color:"rgba(255,255,255,0.04)"},ticks:{color:"#475569"}},y:{grid:{color:"rgba(255,255,255,0.04)"},ticks:{color:"#475569"}}}}
+  });
+  activeCharts.push(c1);
+
+  const c2 = new Chart(document.getElementById("deptChart").getContext("2d"),{
+    type:"doughnut",
+    data:{
+      labels:d.depts.map(dep=>dep.n),
+      datasets:[{data:d.depts.map(dep=>dep.s),backgroundColor:["#3b82f666","#a78bfa66","#10b98166","#f59e0b66","#f9731666"],borderColor:["#3b82f6","#a78bfa","#10b981","#f59e0b","#f97316"],borderWidth:2}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:"55%",
+      plugins:{legend:{labels:{color:"#64748b",usePointStyle:true,pointStyle:"circle",padding:10,font:{size:10}}},tooltip:TOOLTIP_PLUGIN}}
+  });
+  activeCharts.push(c2);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE: ADMIN USERS
+// ═══════════════════════════════════════════════════════════════
+function renderAdminUsers() {
+  const allStudents = [
+    ...DATA.professor.students,
+    {name:"Grace Lee",      id:"STU-11023", dept:"CS",   gpa:3.55, status:"PASS",    year:1},
+    {name:"Henry Adams",    id:"STU-67291", dept:"MATH", gpa:2.88, status:"AT_RISK", year:2},
+    {name:"Iris Chen",      id:"STU-54802", dept:"PHYS", gpa:3.99, status:"PASS",    year:4},
+    {name:"Jack Morrison",  id:"STU-39201", dept:"CS",   gpa:1.42, status:"FAIL",    year:2},
+  ];
+  document.getElementById("content").innerHTML = `
+  <div class="page">
+    <div class="g4 mb3">
+      ${statCard("Total Users",    (allStudents.length+2).toString(), "Students + Staff", "users",  "var(--accent)",  "rgba(59,130,246,0.15)")}
+      ${statCard("Active Today",   "847",                             "Logged in",        "check",  "var(--emerald)", "rgba(16,185,129,0.15)")}
+      ${statCard("New This Month", "38",                              "Registrations",    "plus",   "var(--purple)",  "rgba(167,139,250,0.15)")}
+      ${statCard("Suspended",      "4",                               "Inactive",         "alert",  "var(--red)",     "rgba(239,68,68,0.12)")}
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div><div class="card-title">User Management</div><div class="card-sub">${allStudents.length} students listed</div></div>
+        <button class="btn btn-primary btn-sm">${icon("plus",11)} Add User</button>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Name</th><th>Student ID</th><th>Department</th><th>Year</th><th>GPA</th><th>Status</th><th>Prediction</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${allStudents.map(s=>`
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:9px">
+                  <div class="avatar" style="width:28px;height:28px;font-size:10px">${s.name.split(" ").map(n=>n[0]).join("")}</div>
+                  <span style="font-weight:600;color:var(--text);font-size:12px">${s.name}</span>
+                </div>
+              </td>
+              <td class="mono" style="font-size:10px">${s.id}</td>
+              <td style="font-size:11px">${s.dept}</td>
+              <td style="font-size:11px">Year ${s.year}</td>
+              <td class="mono" style="font-weight:600;color:${s.gpa>=3?"var(--emerald)":s.gpa>=2?"var(--accent-hi)":"var(--amber)"}">${s.gpa.toFixed(2)}</td>
+              <td><span class="badge badge-info">Active</span></td>
+              <td><span class="badge badge-${s.status==="PASS"?"pass":s.status==="AT_RISK"?"risk":"fail"}">${s.status.replace("_"," ")}</span></td>
+              <td>
+                <div style="display:flex;gap:5px">
+                  <button class="btn btn-ghost btn-sm">${icon("grades",10)} Edit</button>
+                  <button class="btn btn-sm" style="background:rgba(239,68,68,0.08);color:var(--red);border:1px solid rgba(239,68,68,0.15)">${icon("trash",10,"var(--red)")}</button>
+                </div>
+              </td>
+            </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE: ADMIN COURSES
+// ═══════════════════════════════════════════════════════════════
+function renderAdminCourses() {
+  let courses = [
+    {code:"CS101",  title:"Intro to Computer Science",    dept:"CS",   credits:3, enrolled:55, semester:"Spring 2025"},
+    {code:"CS201",  title:"Data Structures & Algorithms", dept:"CS",   credits:3, enrolled:38, semester:"Spring 2025"},
+    {code:"MATH201",title:"Calculus II",                  dept:"Math", credits:4, enrolled:51, semester:"Spring 2025"},
+    {code:"CS301",  title:"Database Systems",             dept:"CS",   credits:3, enrolled:42, semester:"Spring 2025"},
+    {code:"PHYS101",title:"Physics I",                    dept:"Phys", credits:4, enrolled:44, semester:"Spring 2025"},
+    {code:"CS401",  title:"AI & Machine Learning",        dept:"CS",   credits:3, enrolled:29, semester:"Spring 2025"},
+  ];
+
+  function render() {
+    document.getElementById("course-grid").innerHTML = courses.map((c,i)=>`
+      <div class="course-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+          <span class="course-code">${c.code}</span>
+          <button onclick="deleteCourse(${i})" style="background:none;border:none;cursor:pointer;color:var(--text-low)" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text-low)'">${icon("trash",13)}</button>
+        </div>
+        <div class="course-title">${c.title}</div>
+        <p style="font-size:11px;color:var(--text-low);margin-bottom:10px">${c.dept} · ${c.credits} credits</p>
+        <div class="divider" style="margin:8px 0 8px"></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-low)">
+          <span>${c.enrolled} students</span><span>${c.semester}</span>
+        </div>
+      </div>`).join("");
+  }
+
+  document.getElementById("content").innerHTML = `
+  <div class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div><h3 style="font-family:var(--font-display);font-weight:700;font-size:15px">Course Management</h3>
+        <p style="font-size:11px;color:var(--text-low);margin-top:2px">Manage all active courses</p></div>
+      <button class="btn btn-primary" onclick="showNewCourseForm()">${icon("plus",12)} New Course</button>
+    </div>
+
+    <!-- New course form (hidden) -->
+    <div id="new-course-form" style="display:none" class="card mb3">
+      <div class="card-header"><div class="card-title">Create New Course</div></div>
+      <div id="create-success" class="alert-success">✓ Course created successfully!</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group"><label>Course Code</label><input id="nc-code" placeholder="e.g. CS501"></div>
+        <div class="form-group"><label>Title</label><input id="nc-title" placeholder="Course title"></div>
+        <div class="form-group"><label>Department</label><input id="nc-dept" placeholder="e.g. Computer Science"></div>
+        <div class="form-group"><label>Credits</label><input id="nc-credits" type="number" value="3" min="1" max="6"></div>
+        <div class="form-group"><label>Semester</label><input id="nc-sem" placeholder="e.g. Spring 2025"></div>
+        <div class="form-group"><label>Max Students</label><input id="nc-max" type="number" value="40" min="1"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-primary" onclick="createCourse()">${icon("save",12)} Create</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('new-course-form').style.display='none'">Cancel</button>
+      </div>
+    </div>
+
+    <div id="course-grid" class="g3"></div>
+  </div>`;
+
+  render();
+
+  window.deleteCourse = (i) => { courses.splice(i,1); render(); };
+  window.showNewCourseForm = () => {
+    document.getElementById("new-course-form").style.display="block";
+    document.getElementById("new-course-form").scrollIntoView({behavior:"smooth"});
+  };
+  window.createCourse = () => {
+    const code  = document.getElementById("nc-code").value.trim();
+    const title = document.getElementById("nc-title").value.trim();
+    const dept  = document.getElementById("nc-dept").value.trim();
+    const cred  = parseInt(document.getElementById("nc-credits").value)||3;
+    const sem   = document.getElementById("nc-sem").value.trim()||"Spring 2025";
+    if(!code||!title){ alert("Course code and title are required."); return; }
+    courses.unshift({code,title,dept:dept||"General",credits:cred,enrolled:0,semester:sem});
+    render();
+    const s=document.getElementById("create-success");
+    s.classList.add("show");
+    setTimeout(()=>{ s.classList.remove("show"); document.getElementById("new-course-form").style.display="none"; },2000);
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAGE: ADMIN ANALYTICS
+// ═══════════════════════════════════════════════════════════════
+function renderAdminAnalytics() {
+  const d = DATA.admin;
+  document.getElementById("content").innerHTML = `
+  <div class="page">
+    <div class="g2 mb3">
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Overall Risk Distribution</div></div></div>
+        <div class="chart-wrap" style="height:220px"><canvas id="adminPieChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">Monthly Trend Analysis</div></div></div>
+        <div class="chart-wrap" style="height:220px"><canvas id="adminTrendChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card mb3">
+      <div class="card-header"><div><div class="card-title">Department Statistics</div></div></div>
+      <div class="chart-wrap" style="height:200px"><canvas id="deptBarChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">System Health Summary</div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 28px">
+        ${[["Pass Rate",d.stats.passRate],["Average Grade",d.stats.avgGrade],["Model Accuracy",94.2],["Data Quality",98.1]].map(([l,v])=>gradeBar(l,v)).join("")}
+      </div>
+    </div>
+  </div>`;
+
+  const c1=new Chart(document.getElementById("adminPieChart").getContext("2d"),{type:"doughnut",data:{labels:["Pass","At Risk","Fail"],datasets:[{data:[d.stats.passRate,17,100-d.stats.passRate-17],backgroundColor:["#10b98155","#f59e0b55","#ef444455"],borderColor:["#10b981","#f59e0b","#ef4444"],borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:"60%",plugins:{legend:{labels:{color:"#64748b",usePointStyle:true,pointStyle:"circle",padding:14}},tooltip:TOOLTIP_PLUGIN}}});
+  activeCharts.push(c1);
+  const c2=new Chart(document.getElementById("adminTrendChart").getContext("2d"),{type:"line",data:{labels:d.trend.map(t=>t.m),datasets:[{label:"Pass",data:d.trend.map(t=>t.pass),borderColor:"#10b981",fill:false,tension:0.4,borderWidth:2,pointRadius:3},{label:"At Risk",data:d.trend.map(t=>t.risk),borderColor:"#f59e0b",fill:false,tension:0.4,borderWidth:2,pointRadius:3},{label:"Fail",data:d.trend.map(t=>t.fail),borderColor:"#ef4444",fill:false,tension:0.4,borderWidth:2,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#64748b",usePointStyle:true,pointStyle:"circle",padding:14}},tooltip:TOOLTIP_PLUGIN},scales:{x:{grid:{color:"rgba(255,255,255,0.04)"},ticks:{color:"#475569"}},y:{grid:{color:"rgba(255,255,255,0.04)"},ticks:{color:"#475569"}}}}});
+  activeCharts.push(c2);
+  const c3=new Chart(document.getElementById("deptBarChart").getContext("2d"),{type:"bar",data:{labels:d.depts.map(dep=>dep.n),datasets:[{label:"Students",data:d.depts.map(dep=>dep.s),backgroundColor:["#3b82f670","#a78bfa70","#10b98170","#f59e0b70","#f9731670"],borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:TOOLTIP_PLUGIN},scales:{x:{grid:{display:false},ticks:{color:"#475569"}},y:{grid:{color:"rgba(255,255,255,0.04)"},ticks:{color:"#475569"}}}}});
+  activeCharts.push(c3);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PLACEHOLDER
+// ═══════════════════════════════════════════════════════════════
+function renderPlaceholder() {
+  document.getElementById("content").innerHTML = `
+  <div class="page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:380px;text-align:center">
+    <div style="width:64px;height:64px;border-radius:18px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;margin-bottom:18px;font-size:28px">🚧</div>
+    <p style="font-family:var(--font-display);font-weight:700;font-size:18px;margin-bottom:8px">Page in Development</p>
+    <p style="font-size:13px;color:var(--text-mid);max-width:320px;line-height:1.6">This page is fully implemented in the downloadable project. Switch to Dashboard or other main pages to see live demos.</p>
+    <button class="btn btn-ghost" style="margin-top:20px" onclick="navigate(currentRole==='student'?'student_dashboard':currentRole==='professor'?'prof_dashboard':'admin_dashboard', currentRole==='student'?'s-dash':currentRole==='professor'?'p-dash':'a-dash')">
+      ${icon("dashboard",12)} Back to Dashboard
+    </button>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ROUTER
+// ═══════════════════════════════════════════════════════════════
+function renderPage(page) {
+  const map = {
+    student_dashboard:  renderStudentDashboard,
+    student_prediction: renderStudentPrediction,
+    student_grades:     renderStudentGrades,
+    student_courses:    renderStudentCourses,
+    prof_dashboard:     renderProfDashboard,
+    prof_students:      renderProfDashboard,
+    prof_grades:        renderProfGrades,
+    prof_analytics:     renderProfAnalytics,
+    admin_dashboard:    renderAdminDashboard,
+    admin_users:        renderAdminUsers,
+    admin_courses:      renderAdminCourses,
+    admin_analytics:    renderAdminAnalytics,
+    placeholder:        renderPlaceholder,
+  };
+  const fn = map[page] || renderPlaceholder;
+  fn();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+buildNav("student");
+document.getElementById("nav-s-dash").classList.add("active");
+renderStudentDashboard();
+</script>
+</body>
+</html>
